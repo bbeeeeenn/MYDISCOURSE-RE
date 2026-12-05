@@ -37,7 +37,7 @@ export default function ImportStudentRecords() {
             onSubmit={preventWhilePending}
             className="grid gap-4 border-t border-gray-200 p-4"
          >
-            <div className="text-sm text-gray-600">
+            <div className="text-sm text-gray-600 select-text">
                <p>
                   Upload an .xlsx workbook with these column headers:{" "}
                   <span className="font-medium text-gray-800">

@@ -63,8 +63,8 @@ async function Suspended({
    searchParams: Promise<{ date?: string }>;
 }) {
    const { date } = await searchParams;
-   const { room: roomId } = await params;
-   const room = await getRoom(roomId);
+   const { room: roomName } = await params;
+   const room = await getRoom(decodeURIComponent(roomName));
    if (!room) redirect(roomsPage);
 
    const today = parseISO(getPhilippineToday());

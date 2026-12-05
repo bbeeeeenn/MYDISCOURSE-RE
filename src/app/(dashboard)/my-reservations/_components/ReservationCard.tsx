@@ -35,7 +35,7 @@ export default function ReservationCard({
       <article className="bg-base-100 border-base-200/30 rounded-lg border p-4 shadow-sm">
          <Link
             inert={status === "past"}
-            href={`${roomsPage}/${reservation.room.id}?date=${date.date}`}
+            href={`${roomsPage}/${reservation.room.room_name}?date=${date.date}`}
             className="group flex flex-wrap items-start justify-between gap-3"
          >
             <div>

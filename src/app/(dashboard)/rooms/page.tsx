@@ -3,13 +3,10 @@ import { MapPin, UsersRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { cacheTag } from "next/cache";
 import CreateButton from "./_components/CreateButton";
 import getRooms from "@/data-access-layer/room/rooms";
 
 async function Suspended() {
-   "use cache";
-   cacheTag("rooms");
    const rooms = await getRooms();
 
    return (
@@ -17,8 +14,8 @@ async function Suspended() {
          {rooms.map((room) => (
             <Link
                key={room.id}
-               href={roomsPage + `/${room.id}`}
-               className="flex h-45 overflow-hidden rounded-md border border-gray-400 bg-[#d9d9d9] shadow-md"
+               href={roomsPage + `/${room.room_name}`}
+               className="flex h-45 overflow-hidden rounded-md border border-gray-300 bg-gray-100 shadow transition-shadow hover:shadow-lg"
             >
                {room.image_url && (
                   <div className="w-[30%]">
@@ -54,13 +51,39 @@ async function Suspended() {
    );
 }
 
+function RoomsFallback() {
+   return (
+      <div
+         className="animate-pulse"
+         aria-busy="true"
+         aria-label="Loading rooms"
+      >
+         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+               <div
+                  key={index}
+                  className="flex h-45 overflow-hidden rounded-md border border-gray-300 bg-gray-100 shadow"
+               >
+                  <div className="w-[30%] shrink-0 bg-gray-200" />
+                  <div className="flex-1 space-y-3 px-3 py-3">
+                     <div className="h-5 w-3/4 rounded bg-gray-200" />
+                     <div className="h-4 w-2/3 rounded bg-gray-200" />
+                     <div className="h-4 w-1/2 rounded bg-gray-200" />
+                  </div>
+               </div>
+            ))}
+         </div>
+      </div>
+   );
+}
+
 export default function RoomsPage() {
    return (
       <div className="p-4">
          <Suspense>
             <CreateButton />
          </Suspense>
-         <Suspense>
+         <Suspense fallback={<RoomsFallback />}>
             <Suspended />
          </Suspense>
       </div>

@@ -11,6 +11,7 @@ import {
    Clock3,
    FileText,
    LoaderCircle,
+   Minus,
    Plus,
    Trash2,
    UsersRound,
@@ -91,7 +92,12 @@ function ReservationForm({
    const selectedDate = dateParam && dateParam >= today ? dateParam : today;
    const router = useRouter();
 
-   const [occupants, setOccupants] = useState<Set<string>>(new Set([]));
+   const [occupants, setOccupants] = useState<{
+      idNumbers: Set<string>;
+      visitors: number;
+   }>({ idNumbers: new Set([]), visitors: 0 });
+   const currentOccupentCount = occupants.idNumbers.size + occupants.visitors;
+   const [purpose, setPurpose] = useState("");
    const [state, formAction, isPending] = useActionState(
       async (_previousState: unknown, formData: FormData) => {
          const scheduledDate = String(formData.get("scheduledDate") || "");
@@ -104,7 +110,8 @@ function ReservationForm({
             startTime,
             endTime,
             purpose,
-            [...occupants],
+            [...occupants.idNumbers],
+            occupants.visitors,
          );
          toast(result.ok ? result.data.message : result.message, {
             type: result.ok ? "success" : "error",
@@ -265,24 +272,22 @@ function ReservationForm({
                   <FileText className="text-secondary" size={18} />
                   Reservation details
                </legend>
-               <label
-                  className="grid gap-1.5 text-sm font-medium text-gray-700"
-                  htmlFor="occupants"
-               >
+               <label className="grid gap-1.5 text-sm font-medium text-gray-700">
                   <span className="flex items-center gap-1.5">
                      <UsersRound size={16} /> Occupants:
                      <span
                         className={clsx(
-                           occupants.size >= room.capacity && "text-red-500",
+                           occupants.idNumbers.size >= room.capacity &&
+                              "text-red-500",
                         )}
                      >
-                        {occupants.size}/{room.capacity}{" "}
-                        {occupants.size >= room.capacity && "(Full)"}
+                        {currentOccupentCount}/{room.capacity}{" "}
+                        {currentOccupentCount >= room.capacity && "(Full)"}
                      </span>
                   </span>
                   <div className="my-2">
                      <div className="mb-1 flex flex-wrap items-center gap-1">
-                        {[...occupants].map((occupant) => (
+                        {[...occupants.idNumbers].map((occupant) => (
                            <div
                               key={occupant}
                               className="flex w-fit items-center gap-2 rounded-sm border border-gray-300 bg-white px-2 py-1"
@@ -292,9 +297,12 @@ function ReservationForm({
                                  type="button"
                                  onClick={() =>
                                     setOccupants((prev) => {
-                                       const newSet = new Set(prev);
+                                       const newSet = new Set(prev.idNumbers);
                                        newSet.delete(occupant);
-                                       return newSet;
+                                       return {
+                                          ...prev,
+                                          idNumbers: newSet,
+                                       };
                                     })
                                  }
                               >
@@ -307,13 +315,54 @@ function ReservationForm({
                   <p className="flex items-center gap-1 text-xs font-light">
                      Student ID Number
                   </p>
-                  {occupants.size < room.capacity && (
+                  {currentOccupentCount < room.capacity && (
                      <IdNumberInput
                         callback={(input) => {
-                           setOccupants((prev) => new Set(prev).add(input));
+                           setOccupants((prev) => ({
+                              ...prev,
+                              idNumbers: new Set(prev.idNumbers).add(input),
+                           }));
                         }}
                      />
                   )}
+               </label>
+               <label
+                  className="grid gap-1.5 text-xs font-light text-gray-700"
+                  htmlFor="purpose"
+               >
+                  <p>Guests</p>
+                  <div className="flex gap-2">
+                     <button
+                        type="button"
+                        className="w-fit rounded-md border border-gray-300 px-1 py-1 text-base shadow-sm outline-none"
+                        onClick={() =>
+                           setOccupants((prev) => ({
+                              ...prev,
+                              visitors: Math.max(0, prev.visitors - 1),
+                           }))
+                        }
+                     >
+                        <Minus />
+                     </button>
+                     <p className="aspect-square w-fit rounded-md border border-gray-300 px-1 py-1 text-center text-base shadow-sm outline-none">
+                        {occupants.visitors}
+                     </p>
+                     <button
+                        type="button"
+                        className="w-fit rounded-md border border-gray-300 px-1 py-1 text-base shadow-sm outline-none"
+                        onClick={() =>
+                           setOccupants((prev) => ({
+                              ...prev,
+                              visitors:
+                                 currentOccupentCount < room.capacity
+                                    ? prev.visitors + 1
+                                    : prev.visitors,
+                           }))
+                        }
+                     >
+                        <Plus />
+                     </button>
+                  </div>
                </label>
                <label
                   className="grid gap-1.5 text-sm font-medium text-gray-700"
@@ -326,10 +375,107 @@ function ReservationForm({
                      rows={3}
                      placeholder="What will the room be used for?"
                      required
+                     defaultValue={purpose}
+                     onChange={(e) => setPurpose(e.target.value)}
                      className="h-24 max-h-24 min-h-24 resize-none rounded-md border border-gray-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none placeholder:text-gray-400"
                   />
                </label>
             </fieldset>
+            <details className="rounded-lg border border-gray-200 bg-white">
+               <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-base-300">
+                  Read room reservation terms and conditions
+               </summary>
+               <div className="grid gap-4 border-t border-gray-200 px-4 py-4 text-sm leading-6 text-gray-700">
+                  <section>
+                     <h3 className="font-semibold text-gray-900">
+                        1. Booking &amp; access
+                     </h3>
+                     <ul className="mt-1 list-disc space-y-1 pl-5">
+                        <li>
+                           Rooms are for group study and discussion only. Each
+                           booking must have at least 2 people and cannot
+                           exceed this room&apos;s capacity of {room.capacity}.
+                        </li>
+                        <li>
+                           Bookings must be in 1- to 2-hour blocks. Show your
+                           student ID if staff ask.
+                        </li>
+                        <li>
+                           If no one checks in within 10 minutes of the
+                           scheduled start, the booking is forfeited and the
+                           room is released to walk-ins.
+                        </li>
+                     </ul>
+                  </section>
+                  <section>
+                     <h3 className="font-semibold text-gray-900">
+                        2. Noise &amp; conduct
+                     </h3>
+                     <ul className="mt-1 list-disc space-y-1 pl-5">
+                        <li>
+                           Keep voices at library volume. Keep doors closed but
+                           unlocked.
+                        </li>
+                        <li>
+                           No strong-smelling food. Drinks must be covered.
+                        </li>
+                        <li>
+                           No sleeping, loud calls, events, or tutoring for
+                           payment.
+                        </li>
+                     </ul>
+                  </section>
+                  <section>
+                     <h3 className="font-semibold text-gray-900">
+                        3. Respect the space
+                     </h3>
+                     <ul className="mt-1 list-disc space-y-1 pl-5">
+                        <li>
+                           Leave the room as you found it: wipe boards, push
+                           chairs in, and take your trash with you.
+                        </li>
+                        <li>
+                           Do not move library furniture or AV equipment.
+                        </li>
+                        <li>
+                           Report damage immediately. You are responsible for
+                           anything broken during your booking.
+                        </li>
+                     </ul>
+                  </section>
+                  <section>
+                     <h3 className="font-semibold text-gray-900">
+                        4. Time &amp; technology
+                     </h3>
+                     <ul className="mt-1 list-disc space-y-1 pl-5">
+                        <li>
+                           End on time. Overtime means you lose priority for
+                           your next booking.
+                        </li>
+                        <li>
+                           Use library Wi-Fi for academic purposes only. No
+                           illegal downloads or streaming.
+                        </li>
+                        <li>Log out of all accounts before you leave.</li>
+                     </ul>
+                  </section>
+                  <section>
+                     <h3 className="font-semibold text-gray-900">
+                        5. Liability
+                     </h3>
+                     <ul className="mt-1 list-disc space-y-1 pl-5">
+                        <li>
+                           The library is not responsible for lost items. Keep
+                           your valuables secure.
+                        </li>
+                        <li>
+                           Abuse of the room results in loss of booking
+                           privileges for the semester.
+                        </li>
+                     </ul>
+                  </section>
+               </div>
+            </details>
             {state && !state.ok && (
                <p className="text-sm text-red-700" role="alert">
                   {state.message}
@@ -349,13 +495,8 @@ function ReservationForm({
                   className="accent-base-300 mt-1.5"
                />
                <label htmlFor="tc" className="text-justify text-sm">
-                  I agree to the{" "}
-                  <Link href={""} className="text-blue-400 underline">
-                     terms and conditions
-                  </Link>{" "}
-                  to use this room responsibly, keep noise low, leave it clean,
-                  and vacate on time. I understand misuse may result in
-                  suspended access.
+                  I have read and agree to the room reservation terms and
+                  conditions above.
                </label>
             </div>
             <button

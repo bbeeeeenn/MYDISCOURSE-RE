@@ -37,6 +37,7 @@ model Reservation {
   startTime       DateTime
   endTime         DateTime
   occupants       String[]
+  visitors        Int       @default(0)
   purpose         String    @db.Text
   checkedInAt     DateTime?
   checkedOutAt    DateTime?

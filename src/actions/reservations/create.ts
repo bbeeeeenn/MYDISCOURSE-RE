@@ -12,6 +12,7 @@ export default async function createReservation(
    endTime: string,
    purpose: string,
    occupants: string[],
+   visitors?: number,
 ): ActionResult<{ message: string }> {
    const session = await auth();
    const userId = session?.user.id;
@@ -135,6 +136,7 @@ export default async function createReservation(
             endTime: newSchedEndTime,
             occupants,
             purpose,
+            visitors,
          },
       });
 

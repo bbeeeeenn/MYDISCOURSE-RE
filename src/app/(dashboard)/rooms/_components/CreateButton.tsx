@@ -12,10 +12,10 @@ export default function CreateButton() {
          <div className="mt-2 mb-4">
             <Link
                href={createRoomPage}
-               className="bg-base-200 text-base-100 flex w-fit items-center justify-center gap-0.5 rounded-md px-8 py-1.5 shadow-md"
+               className="bg-base-300 text-base-100 flex w-fit items-center justify-center gap-0.5 rounded-md px-4 py-2 text-sm font-semibold shadow-md transition-[filter] hover:brightness-110"
             >
                <span>
-                  <Plus />
+                  <Plus size={20} />
                </span>
                Create Room
             </Link>
