@@ -28,17 +28,23 @@ export default function AdminReservationCard({
    reservation: AdminReservation;
 }) {
    const now = new Date();
-   const status =
-      reservation.endTime <= now || reservation.checkedOutAt
-         ? "Completed"
-         : reservation.startTime <= now
-           ? reservation.checkedInAt
-              ? "Ongoing"
-              : "Pending"
-           : "Upcoming";
+   let status: string;
+   if (reservation.checkedOutAt) {
+      status = "Completed";
+   } else if (reservation.checkedInAt && reservation.endTime <= now) {
+      status = "Past scheduled end";
+   } else if (reservation.endTime <= now) {
+      status = "Completed";
+   } else if (reservation.startTime <= now) {
+      status = reservation.checkedInAt ? "Ongoing" : "Pending";
+   } else {
+      status = "Upcoming";
+   }
    const statusClass =
       status === "Completed"
          ? "bg-gray-100 text-gray-600"
+         : status === "Past scheduled end"
+           ? "bg-orange-100 text-orange-800"
          : status === "Ongoing"
            ? "bg-amber-100 text-amber-700"
            : status === "Pending"

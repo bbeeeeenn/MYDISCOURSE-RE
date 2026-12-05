@@ -3,7 +3,11 @@ import CancelReservationButton from "./_components/CancelReservationButton";
 import AttendanceConfirmationButton from "./_components/AttendanceConfirmationButton";
 import Back from "@/components/ui/Back";
 import { auth } from "@/lib/auth";
-import { formatPhilippineTime, getPhilippineDateTimeInputs } from "@/lib/date";
+import {
+   formatPhilippineTime,
+   getPhilippineDateTimeInputs,
+   parsePhilippineDateTime,
+} from "@/lib/date";
 import prisma from "@/lib/prisma";
 import {
    CalendarDays,
@@ -14,9 +18,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { format } from "date-fns";
+import { addMinutes, format } from "date-fns";
 import { Suspense } from "react";
 import { StudentRecord } from "@/generated/prisma/client";
+import ExtendReservationButton from "./_components/ExtendReservationButton";
 
 function getReservationStatusText({
    now,
@@ -31,8 +36,11 @@ function getReservationStatusText({
    checkedInAt: Date | null;
    checkedOutAt: Date | null;
 }) {
-   if (checkedOutAt || endTime < now) return "Completed";
-   if (checkedInAt) return "Checked in";
+   if (checkedOutAt) return "Completed";
+   if (checkedInAt) {
+      return endTime < now ? "Checked in past scheduled end" : "Checked in";
+   }
+   if (endTime < now) return "Expired";
    if (now < startTime) return "Scheduled";
    if (now < endTime) return "Ready for check-in";
    return "Expired";
@@ -100,18 +108,31 @@ async function Suspended({
    }
 
    const now = new Date();
-   const isCompleted = !!reservation.checkedOutAt || reservation.endTime < now;
+   const isCompleted =
+      !!reservation.checkedOutAt ||
+      (!reservation.checkedInAt && reservation.endTime < now);
    const canCheckIn =
       !isCompleted &&
       !reservation.checkedInAt &&
       reservation.startTime <= now &&
       now < reservation.endTime;
-   const canCheckOut =
-      !isCompleted && !!reservation.checkedInAt && !reservation.checkedOutAt;
+   const canCheckOut = !!reservation.checkedInAt && !reservation.checkedOutAt;
    const canCancel = !reservation.checkedInAt;
    const reservationDate = getPhilippineDateTimeInputs(
       reservation.startTime,
    ).date;
+   const extensionFloor = new Date(
+      Math.max(reservation.endTime.getTime(), now.getTime()),
+   );
+   extensionFloor.setSeconds(0, 0);
+   const minimumExtensionDate = addMinutes(extensionFloor, 1);
+   const minimumExtensionTime =
+      getPhilippineDateTimeInputs(minimumExtensionDate).time;
+   const closingTime = parsePhilippineDateTime(reservationDate, "18:00");
+   const canExtend =
+      !!reservation.checkedInAt &&
+      !reservation.checkedOutAt &&
+      minimumExtensionDate <= closingTime;
    const statusText = getReservationStatusText({
       now,
       startTime: reservation.startTime,
@@ -360,6 +381,22 @@ async function Suspended({
                            action="CHECK_OUT"
                         />
                      )}
+
+                     {canExtend && (
+                        <ExtendReservationButton
+                           reservationId={reservation.id}
+                           minimumEndTime={minimumExtensionTime}
+                        />
+                     )}
+
+                     {!!reservation.checkedInAt &&
+                        !reservation.checkedOutAt &&
+                        !canExtend && (
+                           <p className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600">
+                              This room has reached its 6:00 PM closing time
+                              and cannot be extended further.
+                           </p>
+                        )}
 
                      {!isCompleted && !canCheckIn && !canCheckOut && (
                         <div className="rounded-md border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-600">
